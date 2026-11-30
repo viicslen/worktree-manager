@@ -68,8 +68,16 @@ Example:
 
 		fmt.Printf("Creating worktree for '%s' at %s...\n", commitish, worktreePath)
 
+		// Check if we should create a new branch
+		createBranch, _ := cmd.Flags().GetBool("b")
+
 		// Create the worktree
-		addWorktree := exec.Command("git", "worktree", "add", worktreePath, commitish)
+		var addWorktree *exec.Cmd
+		if createBranch {
+			addWorktree = exec.Command("git", "worktree", "add", "-b", commitish, worktreePath)
+		} else {
+			addWorktree = exec.Command("git", "worktree", "add", worktreePath, commitish)
+		}
 		addWorktree.Stdout = os.Stdout
 		addWorktree.Stderr = os.Stderr
 		if err := addWorktree.Run(); err != nil {
@@ -102,4 +110,5 @@ Example:
 func init() {
 	rootCmd.AddCommand(checkoutCmd)
 	checkoutCmd.Flags().Bool("restore", false, "Restore all persisted files after checkout")
+	checkoutCmd.Flags().BoolP("b", "b", false, "Create a new branch")
 }

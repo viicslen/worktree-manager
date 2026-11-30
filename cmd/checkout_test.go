@@ -185,4 +185,40 @@ func TestCheckoutCmd_Integration(t *testing.T) {
 			t.Errorf("shared file was not restored")
 		}
 	})
+
+	// Test checkout with -b
+	t.Run("checkout with -b", func(t *testing.T) {
+		// Change to bare repo root
+		originalDir, _ := os.Getwd()
+		defer os.Chdir(originalDir)
+		if err := os.Chdir(bareRepoPath); err != nil {
+			t.Fatalf("Failed to change to bare repo: %v", err)
+		}
+
+		// Checkout a new branch
+		branchName := "feature-new-branch"
+
+		// Set -b flag for this test run
+		checkoutCmd.Flags().Set("b", "true")
+		defer checkoutCmd.Flags().Set("b", "false")
+
+		err := checkoutCmd.RunE(checkoutCmd, []string{branchName})
+		if err != nil {
+			t.Fatalf("checkout command failed: %v", err)
+		}
+
+		// Verify worktree created
+		worktreePath := filepath.Join(bareRepoPath, "tree", branchName)
+		if _, err := os.Stat(worktreePath); os.IsNotExist(err) {
+			t.Errorf("worktree directory was not created")
+		}
+
+		// Verify branch was created
+		cmd := exec.Command("git", "branch", "--show-current")
+		cmd.Dir = worktreePath
+		out, err := cmd.Output()
+		if err != nil || string(out) != branchName+"\n" {
+			t.Errorf("expected branch %s, got %s (err: %v)", branchName, string(out), err)
+		}
+	})
 }
